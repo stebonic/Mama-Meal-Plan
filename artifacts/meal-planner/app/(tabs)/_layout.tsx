@@ -30,6 +30,10 @@ function NativeTabLayout() {
         <Icon sf={{ default: "heart", selected: "heart.fill" }} />
         <Label>Nutrition</Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="tips">
+        <Icon sf={{ default: "shield.checkered", selected: "shield.checkered" }} />
+        <Label>Safety</Label>
+      </NativeTabs.Trigger>
     </NativeTabs>
   );
 }
@@ -55,6 +59,10 @@ function ClassicTabLayout() {
           height: isWeb ? 84 : 72,
           paddingBottom: isWeb ? 34 : 10,
         },
+        tabBarLabelStyle: {
+          fontSize: 10,
+          fontFamily: "Inter_500Medium",
+        },
         tabBarBackground: () =>
           isIOS ? (
             <BlurView
@@ -74,11 +82,7 @@ function ClassicTabLayout() {
         options={{
           title: "Home",
           tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="house" tintColor={color} size={22} />
-            ) : (
-              <Feather name="home" size={22} color={color} />
-            ),
+            isIOS ? <SymbolView name="house" tintColor={color} size={22} /> : <Feather name="home" size={22} color={color} />,
         }}
       />
       <Tabs.Screen
@@ -86,11 +90,7 @@ function ClassicTabLayout() {
         options={{
           title: "Menu",
           tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="calendar" tintColor={color} size={22} />
-            ) : (
-              <Feather name="calendar" size={22} color={color} />
-            ),
+            isIOS ? <SymbolView name="calendar" tintColor={color} size={22} /> : <Feather name="calendar" size={22} color={color} />,
         }}
       />
       <Tabs.Screen
@@ -98,11 +98,7 @@ function ClassicTabLayout() {
         options={{
           title: "Grocery",
           tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="cart" tintColor={color} size={22} />
-            ) : (
-              <Feather name="shopping-cart" size={22} color={color} />
-            ),
+            isIOS ? <SymbolView name="cart" tintColor={color} size={22} /> : <Feather name="shopping-cart" size={21} color={color} />,
         }}
       />
       <Tabs.Screen
@@ -110,11 +106,15 @@ function ClassicTabLayout() {
         options={{
           title: "Nutrition",
           tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="heart" tintColor={color} size={22} />
-            ) : (
-              <Feather name="heart" size={22} color={color} />
-            ),
+            isIOS ? <SymbolView name="heart" tintColor={color} size={22} /> : <Feather name="heart" size={21} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="tips"
+        options={{
+          title: "Safety",
+          tabBarIcon: ({ color }) =>
+            isIOS ? <SymbolView name="shield.checkered" tintColor={color} size={22} /> : <Feather name="shield" size={21} color={color} />,
         }}
       />
     </Tabs>
