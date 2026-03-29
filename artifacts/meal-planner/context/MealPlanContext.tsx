@@ -8,6 +8,7 @@ import React, {
 } from "react";
 
 import { TRIMESTER_MENUS } from "@/constants/pregnancyData";
+import { PregnancyStats, computePregnancyStats } from "@/constants/babyDevelopment";
 
 export interface Meal {
   id: string;
@@ -41,10 +42,20 @@ export interface GroceryItem {
 
 export type Trimester = 1 | 2 | 3;
 
-interface UserProfile {
+export interface UserProfile {
   name: string;
   pregnancyWeek: number;
-  dietaryPreferences: string[];
+  lmpDate: string;
+  isFirstPregnancy: boolean;
+  age: string;
+  onboardingComplete: boolean;
+}
+
+export interface OnboardingData {
+  name: string;
+  lmpDate: string;
+  isFirstPregnancy: boolean;
+  age: string;
 }
 
 interface MealPlanContextType {
@@ -54,6 +65,8 @@ interface MealPlanContextType {
   currentTrimester: Trimester;
   waterGlasses: number;
   waterGoalGlasses: number;
+  computedStats: PregnancyStats | null;
+  profileLoaded: boolean;
   generateWeeklyPlan: (trimester?: Trimester) => void;
   toggleGroceryItem: (id: string) => void;
   updateProfile: (profile: Partial<UserProfile>) => void;
@@ -62,6 +75,7 @@ interface MealPlanContextType {
   logWaterGlass: () => void;
   removeWaterGlass: () => void;
   resetWaterForDay: () => void;
+  completeOnboarding: (data: OnboardingData) => Promise<void>;
 }
 
 // ─── Meal data pools ─────────────────────────────────────────────────────────
@@ -96,8 +110,6 @@ const SNACK_POOL: Meal[] = [
   { id: "s7", name: "Avocado & Tomato", description: "Sliced avocado with fresh tomato and onion", calories: 175, protein: 3, iron: 0.9, folate: 42, type: "snack", tags: ["folate-rich", "healthy fats"] },
 ];
 
-// ─── Grocery helpers ──────────────────────────────────────────────────────────
-
 const GROCERY_CATEGORIES: Record<string, string[]> = {
   Proteins: ["tilapia", "fish", "chicken", "beef", "goat meat", "stockfish", "eggs", "catfish", "smoked fish"],
   "Grains & Starchy Foods": ["rice", "garri", "semovita", "fufu", "yam", "cassava", "oats", "amala", "bread", "gari", "plantain"],
@@ -115,8 +127,6 @@ function inferCategory(name: string): string {
   return "Others";
 }
 
-// ─── Plan generation ──────────────────────────────────────────────────────────
-
 function shuffle<T>(arr: T[]): T[] {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
@@ -128,8 +138,7 @@ function shuffle<T>(arr: T[]): T[] {
 
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-function buildTrimmesterMealFromName(name: string, idx: number): Meal {
-  // Build a synthesised Meal from the trimester menu name string
+function buildTrimesterMealFromName(name: string, idx: number): Meal {
   return {
     id: `tm_${idx}`,
     name: name.split("(")[0].trim(),
@@ -155,7 +164,7 @@ function build14DayPlan(trimester: Trimester): DayPlan[] {
     date: DAY_LABELS[i],
     dayLabel: `Day ${i + 1}`,
     breakfast: breakfasts[i % breakfasts.length],
-    lunch: buildTrimmesterMealFromName(trimesterMeals[i], i),
+    lunch: buildTrimesterMealFromName(trimesterMeals[i], i),
     dinner: dinners[i % dinners.length],
     snack: snacks[i % snacks.length],
   }));
@@ -164,22 +173,20 @@ function build14DayPlan(trimester: Trimester): DayPlan[] {
 function generateGroceryFromPlan(plan: DayPlan[]): GroceryItem[] {
   const seen = new Set<string>();
   const items: GroceryItem[] = [];
-
-  const keywords: string[] = [
+  const keywords = [
     "rice", "yam", "plantain", "fish", "chicken", "eggs", "beans",
     "groundnuts", "tiger nuts", "spinach", "tomato", "onion", "palm oil",
     "garri", "fufu", "oats", "milk", "coconut", "dates", "avocado",
     "mango", "papaya", "ginger", "crayfish", "pepper", "dawadawa",
     "kontomire", "okro", "cabbage", "cocoyam", "cassava",
   ];
-
-  const allMealNames = plan.flatMap((d) => [
+  const allText = plan.flatMap((d) => [
     d.breakfast.name, d.lunch.name, d.dinner.name, d.snack.name,
     d.breakfast.description, d.lunch.description,
   ]).join(" ").toLowerCase();
 
   keywords.forEach((kw, idx) => {
-    if (allMealNames.includes(kw) && !seen.has(kw)) {
+    if (allText.includes(kw) && !seen.has(kw)) {
       seen.add(kw);
       items.push({
         id: `g${idx}`,
@@ -190,7 +197,6 @@ function generateGroceryFromPlan(plan: DayPlan[]): GroceryItem[] {
       });
     }
   });
-
   return items;
 }
 
@@ -199,9 +205,9 @@ function generateGroceryFromPlan(plan: DayPlan[]): GroceryItem[] {
 const MealPlanContext = createContext<MealPlanContextType | undefined>(undefined);
 
 const STORAGE_KEYS = {
-  PLAN: "mamaplate_14day_plan_v2",
-  GROCERY: "mamaplate_grocery_v2",
-  PROFILE: "mamaplate_profile_v2",
+  PLAN: "mamaplate_14day_plan_v3",
+  GROCERY: "mamaplate_grocery_v3",
+  PROFILE: "mamaplate_profile_v3",
   TRIMESTER: "mamaplate_trimester",
   WATER: "mamaplate_water_today",
   WATER_DATE: "mamaplate_water_date",
@@ -209,40 +215,75 @@ const STORAGE_KEYS = {
 
 const GLASS_SIZE_ML = 250;
 const GOAL_ML = 2500;
-const GOAL_GLASSES = Math.ceil(GOAL_ML / GLASS_SIZE_ML); // 10
+const GOAL_GLASSES = Math.ceil(GOAL_ML / GLASS_SIZE_ML);
 
 function todayDateKey() {
   return new Date().toISOString().slice(0, 10);
 }
 
+const DEFAULT_PROFILE: UserProfile = {
+  name: "Mama",
+  pregnancyWeek: 20,
+  lmpDate: "",
+  isFirstPregnancy: true,
+  age: "",
+  onboardingComplete: false,
+};
+
 export function MealPlanProvider({ children }: { children: React.ReactNode }) {
   const [weeklyPlan, setWeeklyPlan] = useState<DayPlan[]>([]);
   const [groceryList, setGroceryList] = useState<GroceryItem[]>([]);
-  const [userProfile, setUserProfile] = useState<UserProfile>({ name: "Mama", pregnancyWeek: 20, dietaryPreferences: [] });
+  const [userProfile, setUserProfile] = useState<UserProfile>(DEFAULT_PROFILE);
   const [currentTrimester, setCurrentTrimesterState] = useState<Trimester>(2);
   const [waterGlasses, setWaterGlasses] = useState(0);
+  const [computedStats, setComputedStats] = useState<PregnancyStats | null>(null);
+  const [profileLoaded, setProfileLoaded] = useState(false);
+
+  function updateStats(lmpDate: string) {
+    if (!lmpDate) { setComputedStats(null); return; }
+    try {
+      const stats = computePregnancyStats(lmpDate);
+      setComputedStats(stats);
+      return stats;
+    } catch {
+      setComputedStats(null);
+      return null;
+    }
+  }
 
   useEffect(() => {
     (async () => {
       try {
-        const [planData, groceryData, profileData, trimData, waterData, waterDate] = await Promise.all([
-          AsyncStorage.getItem(STORAGE_KEYS.PLAN),
-          AsyncStorage.getItem(STORAGE_KEYS.GROCERY),
-          AsyncStorage.getItem(STORAGE_KEYS.PROFILE),
-          AsyncStorage.getItem(STORAGE_KEYS.TRIMESTER),
-          AsyncStorage.getItem(STORAGE_KEYS.WATER),
-          AsyncStorage.getItem(STORAGE_KEYS.WATER_DATE),
-        ]);
-        if (profileData) setUserProfile(JSON.parse(profileData));
-        const trim: Trimester = trimData ? (Number(trimData) as Trimester) : 2;
+        const [planData, groceryData, profileData, trimData, waterData, waterDate] =
+          await Promise.all([
+            AsyncStorage.getItem(STORAGE_KEYS.PLAN),
+            AsyncStorage.getItem(STORAGE_KEYS.GROCERY),
+            AsyncStorage.getItem(STORAGE_KEYS.PROFILE),
+            AsyncStorage.getItem(STORAGE_KEYS.TRIMESTER),
+            AsyncStorage.getItem(STORAGE_KEYS.WATER),
+            AsyncStorage.getItem(STORAGE_KEYS.WATER_DATE),
+          ]);
+
+        let profile = DEFAULT_PROFILE;
+        if (profileData) profile = { ...DEFAULT_PROFILE, ...JSON.parse(profileData) };
+        setUserProfile(profile);
+
+        let trim: Trimester = 2;
+        if (profile.lmpDate) {
+          const stats = updateStats(profile.lmpDate);
+          if (stats) trim = stats.trimester;
+        } else if (trimData) {
+          trim = Number(trimData) as Trimester;
+        }
         setCurrentTrimesterState(trim);
+
         if (planData) {
           setWeeklyPlan(JSON.parse(planData));
         } else {
           generatePlan(trim);
         }
         if (groceryData) setGroceryList(JSON.parse(groceryData));
-        // Reset water count if it's a new day
+
         const today = todayDateKey();
         if (waterDate === today && waterData) {
           setWaterGlasses(Number(waterData));
@@ -267,14 +308,30 @@ export function MealPlanProvider({ children }: { children: React.ReactNode }) {
   }
 
   const generateWeeklyPlan = useCallback((trimester?: Trimester) => {
-    const t = trimester ?? currentTrimester;
-    generatePlan(t);
+    generatePlan(trimester ?? currentTrimester);
   }, [currentTrimester]);
 
   const setTrimester = useCallback((t: Trimester) => {
     setCurrentTrimesterState(t);
     AsyncStorage.setItem(STORAGE_KEYS.TRIMESTER, String(t));
     generatePlan(t);
+  }, []);
+
+  const completeOnboarding = useCallback(async (data: OnboardingData) => {
+    const stats = computePregnancyStats(data.lmpDate);
+    setComputedStats(stats);
+    const profile: UserProfile = {
+      name: data.name,
+      pregnancyWeek: stats.gestationalWeeks,
+      lmpDate: data.lmpDate,
+      isFirstPregnancy: data.isFirstPregnancy,
+      age: data.age,
+      onboardingComplete: true,
+    };
+    setUserProfile(profile);
+    setCurrentTrimesterState(stats.trimester);
+    await AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
+    generatePlan(stats.trimester);
   }, []);
 
   const toggleGroceryItem = useCallback((id: string) => {
@@ -296,6 +353,7 @@ export function MealPlanProvider({ children }: { children: React.ReactNode }) {
   const updateProfile = useCallback((profile: Partial<UserProfile>) => {
     setUserProfile((prev) => {
       const updated = { ...prev, ...profile };
+      if (profile.lmpDate) updateStats(profile.lmpDate);
       AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(updated));
       return updated;
     });
@@ -328,8 +386,10 @@ export function MealPlanProvider({ children }: { children: React.ReactNode }) {
     <MealPlanContext.Provider value={{
       weeklyPlan, groceryList, userProfile, currentTrimester,
       waterGlasses, waterGoalGlasses: GOAL_GLASSES,
+      computedStats,
       generateWeeklyPlan, toggleGroceryItem, updateProfile, clearCheckedItems,
       setTrimester, logWaterGlass, removeWaterGlass, resetWaterForDay,
+      completeOnboarding,
     }}>
       {children}
     </MealPlanContext.Provider>

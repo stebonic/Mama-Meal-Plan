@@ -3,7 +3,6 @@ import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
-  Alert,
   Image,
   Modal,
   Platform,
@@ -19,24 +18,97 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Colors from "@/constants/colors";
 import {
   HYDRATION_GUIDELINES,
-  SNACK_ANALYZER_RULES,
   analyzeSnack,
 } from "@/constants/pregnancyData";
+import {
+  getMilestoneForWeek,
+  formatDate,
+  computeANCDates,
+} from "@/constants/babyDevelopment";
 import { useMealPlan } from "@/context/MealPlanContext";
 import { useNotifications } from "@/hooks/useNotifications";
 
 const C = Colors.light;
 
-const TRIMESTER_INFO: Record<string, { label: string; tip: string; color: string }> = {
-  "1": { label: "First Trimester", tip: "Focus on folate-rich foods like beans and leafy greens. Ginger teas can ease morning sickness.", color: "#E8906A" },
-  "2": { label: "Second Trimester", tip: "Iron and calcium are key now. Include kontomire stew, dark greens and fish for strong bones.", color: "#52B788" },
-  "3": { label: "Third Trimester", tip: "Fibre and protein are critical to prevent constipation. Eat beans, fufu with light soup, and fresh fruits.", color: "#D4A017" },
-};
+// ─── Baby development card ────────────────────────────────────────────────────
 
-function getTrimester(week: number) {
-  if (week <= 12) return "1";
-  if (week <= 27) return "2";
-  return "3";
+function BabyCard({ gestationalWeeks }: { gestationalWeeks: number }) {
+  const milestone = getMilestoneForWeek(gestationalWeeks);
+  return (
+    <View style={styles.babyCard}>
+      <View style={styles.babyCardHeader}>
+        <View style={styles.babyIconBox}>
+          <Text style={styles.babyIcon}>👶</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.babyCardWeek}>Week {gestationalWeeks} • Baby is the size of {milestone.sizeComparison}</Text>
+          <Text style={styles.babyCardTitle}>What's happening right now</Text>
+        </View>
+      </View>
+      <Text style={styles.babyCardUpdate}>{milestone.babyUpdate}</Text>
+      <View style={styles.babyNutrientBox}>
+        <View style={styles.babyNutrientRow}>
+          <Feather name="zap" size={14} color={C.accent} />
+          <Text style={styles.babyNutrientName}>{milestone.criticalNutrient}</Text>
+        </View>
+        <Text style={styles.babyNutrientReason}>{milestone.nutrientReason}</Text>
+      </View>
+      <View style={styles.babaMamaNoteBox}>
+        <Text style={styles.babaMamaNoteText}>{milestone.mamaNote}</Text>
+      </View>
+    </View>
+  );
+}
+
+// ─── Pregnancy progress bar ───────────────────────────────────────────────────
+
+function PregnancyProgress({ stats }: { stats: NonNullable<ReturnType<typeof useMealPlan>["computedStats"]> }) {
+  const { gestationalWeeks, gestationalDays, edd, daysUntilDue, percentComplete } = stats;
+
+  return (
+    <View style={styles.progressCard}>
+      <View style={styles.progressRow}>
+        <View>
+          <Text style={styles.progressWeeks}>Week {gestationalWeeks}+{gestationalDays}</Text>
+          <Text style={styles.progressLabel}>Gestational age</Text>
+        </View>
+        <View style={styles.progressDivider} />
+        <View style={{ alignItems: "flex-end" }}>
+          <Text style={styles.progressEDD}>{formatDate(edd)}</Text>
+          <Text style={styles.progressLabel}>{daysUntilDue} days until due date</Text>
+        </View>
+      </View>
+      <View style={styles.progressBarBg}>
+        <View style={[styles.progressBarFill, { width: `${percentComplete}%` }]} />
+      </View>
+      <Text style={styles.progressPercent}>{percentComplete}% of pregnancy complete</Text>
+    </View>
+  );
+}
+
+// ─── Next ANC visit card ──────────────────────────────────────────────────────
+
+function NextVisitCard({ lmpDate }: { lmpDate: string }) {
+  const visits = computeANCDates(lmpDate);
+  const nextVisit = visits.find((v) => v.isNext);
+  if (!nextVisit) return null;
+
+  const daysAway = Math.ceil((nextVisit.scheduledDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+
+  return (
+    <View style={styles.nextVisitCard}>
+      <View style={styles.nextVisitHeader}>
+        <Feather name="map-pin" size={16} color="#fff" />
+        <Text style={styles.nextVisitTitle}>Next Hospital Visit</Text>
+        <View style={styles.nextVisitBadge}>
+          <Text style={styles.nextVisitBadgeText}>in {daysAway} days</Text>
+        </View>
+      </View>
+      <Text style={styles.nextVisitLabel}>{nextVisit.label}</Text>
+      <Text style={styles.nextVisitDate}>{formatDate(nextVisit.scheduledDate)}</Text>
+      <Text style={styles.nextVisitPurpose}>{nextVisit.purpose[0]}</Text>
+    </View>
+  );
 }
 
 // ─── Hydration Tracker ────────────────────────────────────────────────────────
@@ -46,7 +118,6 @@ function HydrationTracker() {
   const [showRule, setShowRule] = useState(false);
   const progress = Math.min(waterGlasses / waterGoalGlasses, 1);
   const ml = waterGlasses * HYDRATION_GUIDELINES.glass_size_ml;
-  const goalMl = HYDRATION_GUIDELINES.daily_goal_ml;
 
   return (
     <View style={styles.hydrationCard}>
@@ -59,45 +130,32 @@ function HydrationTracker() {
           <Feather name="info" size={16} color={C.textSecondary} />
         </TouchableOpacity>
       </View>
-
       {showRule && (
         <View style={styles.tempRuleBox}>
           <Feather name="thermometer" size={14} color="#C0392B" />
           <Text style={styles.tempRuleText}>{HYDRATION_GUIDELINES.strict_temperature_rule}</Text>
         </View>
       )}
-
       <View style={styles.hydrationProgressRow}>
         <Text style={styles.hydrationMl}>{ml}ml</Text>
-        <Text style={styles.hydrationGoal}>/ {goalMl}ml goal</Text>
+        <Text style={styles.hydrationGoal}>/ {HYDRATION_GUIDELINES.daily_goal_ml}ml goal</Text>
       </View>
-
-      <View style={styles.progressBarBg}>
-        <View style={[styles.progressBarFill, { width: `${progress * 100}%`, backgroundColor: progress >= 1 ? C.secondary : "#2980B9" }]} />
+      <View style={styles.progressBarBg2}>
+        <View style={[styles.progressBarFill2, { width: `${progress * 100}%`, backgroundColor: progress >= 1 ? C.secondary : "#2980B9" }]} />
       </View>
-
       <View style={styles.glassesRow}>
         {Array.from({ length: waterGoalGlasses }).map((_, i) => (
           <TouchableOpacity
             key={i}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              if (i >= waterGlasses) logWaterGlass();
-              else removeWaterGlass();
-            }}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); if (i >= waterGlasses) logWaterGlass(); else removeWaterGlass(); }}
             activeOpacity={0.7}
           >
             <Text style={{ fontSize: 20, opacity: i < waterGlasses ? 1 : 0.2 }}>💧</Text>
           </TouchableOpacity>
         ))}
       </View>
-
       <View style={styles.hydrationBtnRow}>
-        <TouchableOpacity
-          style={styles.hydrationBtn}
-          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); logWaterGlass(); }}
-          activeOpacity={0.8}
-        >
+        <TouchableOpacity style={styles.hydrationBtn} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); logWaterGlass(); }} activeOpacity={0.8}>
           <Feather name="plus" size={14} color="#fff" />
           <Text style={styles.hydrationBtnText}>Log Glass</Text>
         </TouchableOpacity>
@@ -105,10 +163,6 @@ function HydrationTracker() {
           <Text style={styles.hydrationBtnSecondaryText}>Reset</Text>
         </TouchableOpacity>
       </View>
-
-      <Text style={styles.hydrationTip}>
-        {HYDRATION_GUIDELINES.organic_flavor_tips}
-      </Text>
     </View>
   );
 }
@@ -125,11 +179,7 @@ function SnackAnalyzerModal({ visible, onClose }: { visible: boolean; onClose: (
     setResult(analyzeSnack(input.trim()));
   }
 
-  function handleClose() {
-    setInput("");
-    setResult(null);
-    onClose();
-  }
+  function handleClose() { setInput(""); setResult(null); onClose(); }
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={handleClose}>
@@ -137,12 +187,9 @@ function SnackAnalyzerModal({ visible, onClose }: { visible: boolean; onClose: (
         <View style={styles.modalHandle} />
         <View style={styles.modalHeader}>
           <Text style={styles.modalTitle}>Snack Check-In</Text>
-          <TouchableOpacity onPress={handleClose}>
-            <Feather name="x" size={22} color={C.textSecondary} />
-          </TouchableOpacity>
+          <TouchableOpacity onPress={handleClose}><Feather name="x" size={22} color={C.textSecondary} /></TouchableOpacity>
         </View>
         <Text style={styles.modalSubtitle}>What are you snacking on? Let's make sure it's safe for baby.</Text>
-
         <View style={styles.snackInputRow}>
           <TextInput
             style={styles.snackInput}
@@ -158,17 +205,14 @@ function SnackAnalyzerModal({ visible, onClose }: { visible: boolean; onClose: (
             <Text style={styles.snackBtnText}>Check</Text>
           </TouchableOpacity>
         </View>
-
         {result && result.type !== "ok" && (
           <View style={styles.snackWarning}>
             <View style={styles.snackWarningHeader}>
               <Feather name="alert-triangle" size={20} color="#C0392B" />
-              <Text style={styles.snackWarningTitle}>
-                {result.type === "high_sugar" ? "High Sugar Alert" : "High Sodium Alert"}
-              </Text>
+              <Text style={styles.snackWarningTitle}>{result.type === "high_sugar" ? "High Sugar Alert" : "High Sodium Alert"}</Text>
             </View>
             <Text style={styles.snackWarningMsg}>{result.message}</Text>
-            <Text style={styles.snackAltTitle}>Healthy alternatives:</Text>
+            <Text style={styles.snackAltTitle}>Healthy alternatives for baby:</Text>
             {result.alternatives.map((alt, i) => (
               <View key={i} style={styles.snackAltRow}>
                 <Feather name="check" size={13} color={C.secondary} />
@@ -177,17 +221,12 @@ function SnackAnalyzerModal({ visible, onClose }: { visible: boolean; onClose: (
             ))}
           </View>
         )}
-
         {result && result.type === "ok" && (
           <View style={styles.snackOk}>
             <Feather name="check-circle" size={24} color={C.secondary} />
             <Text style={styles.snackOkText}>Great choice! "{input}" is a safe, nutritious snack for baby.</Text>
           </View>
         )}
-
-        <Text style={styles.snackGoal}>
-          Daily snack limit: 0 high-sugar items · 1 high-sodium item
-        </Text>
       </View>
     </Modal>
   );
@@ -207,14 +246,21 @@ function NutrientBadge({ label, value, color }: { label: string; value: string; 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { weeklyPlan, userProfile, generateWeeklyPlan, currentTrimester } = useMealPlan();
+  const { weeklyPlan, userProfile, generateWeeklyPlan, currentTrimester, computedStats } = useMealPlan();
   const [snackModalVisible, setSnackModalVisible] = useState(false);
 
   useNotifications(() => setSnackModalVisible(true));
 
   const todayPlan = weeklyPlan[0];
-  const trimesterKey = String(currentTrimester) as "1" | "2" | "3";
-  const trimesterInfo = TRIMESTER_INFO[trimesterKey];
+  const gestationalWeeks = computedStats?.gestationalWeeks ?? userProfile.pregnancyWeek;
+
+  const trimesterLabel =
+    currentTrimester === 1 ? "First Trimester" :
+    currentTrimester === 2 ? "Second Trimester" : "Third Trimester";
+
+  const trimesterColor =
+    currentTrimester === 1 ? "#E8906A" :
+    currentTrimester === 2 ? "#52B788" : "#D4A017";
 
   const dailyTotals = useMemo(() => {
     if (!todayPlan) return { calories: 0, protein: 0, iron: 0, folate: 0 };
@@ -235,22 +281,33 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <View>
+          <View style={{ flex: 1 }}>
             <Text style={styles.greeting}>Good morning,</Text>
             <Text style={styles.name}>{userProfile.name} 🌿</Text>
+            <View style={[styles.trimesterPill, { backgroundColor: trimesterColor + "20", borderColor: trimesterColor }]}>
+              <Text style={[styles.trimesterPillText, { color: trimesterColor }]}>{trimesterLabel}</Text>
+            </View>
           </View>
-          <View style={[styles.weekBadge, { backgroundColor: trimesterInfo.color }]}>
-            <Text style={styles.weekNum}>{userProfile.pregnancyWeek}</Text>
-            <Text style={styles.weekLabel}>weeks</Text>
-          </View>
+          <TouchableOpacity onPress={() => router.push("/onboarding")} style={styles.editProfileBtn}>
+            <Feather name="edit-2" size={16} color={C.textSecondary} />
+          </TouchableOpacity>
         </View>
 
-        <View style={[styles.trimesterCard, { borderLeftColor: trimesterInfo.color }]}>
-          <Text style={[styles.trimesterLabel, { color: trimesterInfo.color }]}>
-            {trimesterInfo.label} • Trimester {currentTrimester}
-          </Text>
-          <Text style={styles.trimesterTip}>{trimesterInfo.tip}</Text>
+        {computedStats && (
+          <View style={styles.section}>
+            <PregnancyProgress stats={computedStats} />
+          </View>
+        )}
+
+        <View style={styles.section}>
+          <BabyCard gestationalWeeks={gestationalWeeks} />
         </View>
+
+        {userProfile.lmpDate && (
+          <View style={styles.section}>
+            <NextVisitCard lmpDate={userProfile.lmpDate} />
+          </View>
+        )}
 
         <Image
           source={require("@/assets/images/meal-hero.png")}
@@ -261,9 +318,12 @@ export default function HomeScreen() {
         {todayPlan && (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Today's Meals</Text>
+              <Text style={styles.sectionTitle}>Today's Meals for Baby</Text>
               <Text style={styles.sectionDay}>{new Date().toLocaleDateString("en-GH", { weekday: "long" })}</Text>
             </View>
+            <Text style={styles.mealsBabyNote}>
+              Planned for your baby's developmental needs at week {gestationalWeeks}, not your cravings.
+            </Text>
             <View style={styles.mealsGrid}>
               {[
                 { emoji: "🌅", label: "Breakfast", meal: todayPlan.breakfast },
@@ -271,18 +331,11 @@ export default function HomeScreen() {
                 { emoji: "🌙", label: "Dinner", meal: todayPlan.dinner },
                 { emoji: "🍎", label: "Snack", meal: todayPlan.snack },
               ].map(({ emoji, label, meal }) => (
-                <TouchableOpacity
-                  key={label}
-                  style={styles.mealCard}
-                  onPress={() => router.push("/(tabs)/menu")}
-                  activeOpacity={0.8}
-                >
+                <TouchableOpacity key={label} style={styles.mealCard} onPress={() => router.push("/(tabs)/menu")} activeOpacity={0.8}>
                   <Text style={styles.mealEmoji}>{emoji}</Text>
                   <Text style={styles.mealTime}>{label}</Text>
                   <Text style={styles.mealName}>{meal.name}</Text>
-                  {meal.trimesterSource && (
-                    <Text style={styles.mealApproved}>✓ T{currentTrimester} approved</Text>
-                  )}
+                  {meal.trimesterSource && <Text style={styles.mealApproved}>✓ T{currentTrimester} approved</Text>}
                   <Text style={styles.mealCal}>{meal.calories} kcal</Text>
                 </TouchableOpacity>
               ))}
@@ -291,7 +344,7 @@ export default function HomeScreen() {
         )}
 
         <View style={[styles.section, { marginBottom: 0 }]}>
-          <Text style={styles.sectionTitle}>Daily Nutrition</Text>
+          <Text style={styles.sectionTitle}>Baby's Daily Nutrition</Text>
           <View style={styles.nutrientsRow}>
             <NutrientBadge label="Calories" value={`${dailyTotals.calories}`} color={C.primary} />
             <NutrientBadge label="Protein" value={`${dailyTotals.protein}g`} color={C.secondary} />
@@ -305,11 +358,7 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.section}>
-          <TouchableOpacity
-            style={styles.snackCheckinBtn}
-            onPress={() => setSnackModalVisible(true)}
-            activeOpacity={0.85}
-          >
+          <TouchableOpacity style={styles.snackCheckinBtn} onPress={() => setSnackModalVisible(true)} activeOpacity={0.85}>
             <Feather name="search" size={18} color="#fff" />
             <View style={{ flex: 1 }}>
               <Text style={styles.snackCheckinTitle}>Snack Analyzer</Text>
@@ -336,20 +385,52 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.background },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16 },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16 },
   greeting: { fontSize: 15, color: C.textSecondary, fontFamily: "Inter_400Regular" },
-  name: { fontSize: 24, fontFamily: "Inter_700Bold", color: C.text, marginTop: 2 },
-  weekBadge: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8, alignItems: "center" },
-  weekNum: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#fff", lineHeight: 26 },
-  weekLabel: { fontSize: 10, color: "rgba(255,255,255,0.85)", fontFamily: "Inter_400Regular" },
-  trimesterCard: { marginHorizontal: 20, marginBottom: 16, backgroundColor: C.surface, borderRadius: 12, padding: 16, borderLeftWidth: 4, shadowColor: C.shadow, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.08, shadowRadius: 8, elevation: 2 },
-  trimesterLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", textTransform: "uppercase", letterSpacing: 0.8, marginBottom: 4 },
-  trimesterTip: { fontSize: 14, color: C.text, fontFamily: "Inter_400Regular", lineHeight: 20 },
-  heroImage: { marginHorizontal: 20, width: "auto", height: 160, borderRadius: 16, marginBottom: 20 },
-  section: { marginHorizontal: 20, marginBottom: 24 },
-  sectionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
+  name: { fontSize: 26, fontFamily: "Inter_700Bold", color: C.text, marginTop: 2, marginBottom: 6 },
+  trimesterPill: { alignSelf: "flex-start", borderRadius: 10, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 4 },
+  trimesterPillText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  editProfileBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: C.border },
+  section: { marginHorizontal: 20, marginBottom: 20 },
+  sectionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 },
   sectionTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: C.text },
   sectionDay: { fontSize: 13, color: C.textSecondary, fontFamily: "Inter_400Regular" },
+  mealsBabyNote: { fontSize: 12, color: C.textSecondary, fontFamily: "Inter_400Regular", fontStyle: "italic", marginBottom: 10, lineHeight: 17 },
+  heroImage: { marginHorizontal: 20, width: "auto", height: 160, borderRadius: 16, marginBottom: 20 },
+  // Pregnancy progress
+  progressCard: { backgroundColor: C.surface, borderRadius: 16, padding: 16, shadowColor: C.shadow, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.08, shadowRadius: 8, elevation: 2 },
+  progressRow: { flexDirection: "row", alignItems: "center", marginBottom: 12 },
+  progressWeeks: { fontSize: 22, fontFamily: "Inter_700Bold", color: C.primary },
+  progressLabel: { fontSize: 11, color: C.textSecondary, fontFamily: "Inter_400Regular", marginTop: 2 },
+  progressDivider: { width: 1, height: 36, backgroundColor: C.border, marginHorizontal: 16 },
+  progressEDD: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: C.text, textAlign: "right" },
+  progressBarBg: { height: 8, backgroundColor: C.border, borderRadius: 4, overflow: "hidden", marginBottom: 6 },
+  progressBarFill: { height: "100%", borderRadius: 4, backgroundColor: C.primary },
+  progressPercent: { fontSize: 11, color: C.textSecondary, fontFamily: "Inter_400Regular" },
+  // Baby card
+  babyCard: { backgroundColor: "#1B5E20", borderRadius: 16, padding: 18, gap: 12 },
+  babyCardHeader: { flexDirection: "row", alignItems: "center", gap: 12 },
+  babyIconBox: { width: 48, height: 48, borderRadius: 24, backgroundColor: "rgba(255,255,255,0.15)", alignItems: "center", justifyContent: "center" },
+  babyIcon: { fontSize: 24 },
+  babyCardWeek: { fontSize: 11, color: "rgba(255,255,255,0.7)", fontFamily: "Inter_500Medium", marginBottom: 2 },
+  babyCardTitle: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
+  babyCardUpdate: { fontSize: 14, color: "rgba(255,255,255,0.9)", fontFamily: "Inter_400Regular", lineHeight: 20 },
+  babyNutrientBox: { backgroundColor: "rgba(255,255,255,0.12)", borderRadius: 10, padding: 12, gap: 6 },
+  babyNutrientRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  babyNutrientName: { fontSize: 13, fontFamily: "Inter_700Bold", color: C.accent },
+  babyNutrientReason: { fontSize: 13, color: "rgba(255,255,255,0.85)", fontFamily: "Inter_400Regular", lineHeight: 18 },
+  babaMamaNoteBox: { backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 10, padding: 12, borderLeftWidth: 3, borderLeftColor: C.accent },
+  babaMamaNoteText: { fontSize: 13, color: "rgba(255,255,255,0.9)", fontFamily: "Inter_500Medium", lineHeight: 18, fontStyle: "italic" },
+  // Next visit
+  nextVisitCard: { backgroundColor: C.primary, borderRadius: 14, padding: 16, gap: 4 },
+  nextVisitHeader: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 },
+  nextVisitTitle: { color: "#fff", fontSize: 14, fontFamily: "Inter_600SemiBold", flex: 1 },
+  nextVisitBadge: { backgroundColor: "rgba(255,255,255,0.2)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  nextVisitBadgeText: { color: "#fff", fontSize: 11, fontFamily: "Inter_600SemiBold" },
+  nextVisitLabel: { color: "#fff", fontSize: 18, fontFamily: "Inter_700Bold" },
+  nextVisitDate: { color: "rgba(255,255,255,0.85)", fontSize: 13, fontFamily: "Inter_500Medium" },
+  nextVisitPurpose: { color: "rgba(255,255,255,0.7)", fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 4 },
+  // Meals
   mealsGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   mealCard: { width: "47.5%", backgroundColor: C.surface, borderRadius: 14, padding: 14, shadowColor: C.shadow, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.08, shadowRadius: 6, elevation: 2 },
   mealEmoji: { fontSize: 22, marginBottom: 6 },
@@ -357,6 +438,7 @@ const styles = StyleSheet.create({
   mealName: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: C.text, marginBottom: 3 },
   mealApproved: { fontSize: 10, color: C.secondary, fontFamily: "Inter_500Medium", marginBottom: 3 },
   mealCal: { fontSize: 12, color: C.primary, fontFamily: "Inter_500Medium" },
+  // Nutrients
   nutrientsRow: { flexDirection: "row", gap: 8, marginTop: 12 },
   nutrientBadge: { flex: 1, borderRadius: 12, padding: 10, alignItems: "center" },
   nutrientValue: { fontSize: 15, fontFamily: "Inter_700Bold", marginBottom: 2 },
@@ -371,15 +453,14 @@ const styles = StyleSheet.create({
   hydrationProgressRow: { flexDirection: "row", alignItems: "baseline", gap: 6, marginBottom: 8 },
   hydrationMl: { fontSize: 24, fontFamily: "Inter_700Bold", color: "#2980B9" },
   hydrationGoal: { fontSize: 14, color: C.textSecondary, fontFamily: "Inter_400Regular" },
-  progressBarBg: { height: 8, backgroundColor: C.border, borderRadius: 4, overflow: "hidden", marginBottom: 12 },
-  progressBarFill: { height: "100%", borderRadius: 4 },
+  progressBarBg2: { height: 8, backgroundColor: C.border, borderRadius: 4, overflow: "hidden", marginBottom: 12 },
+  progressBarFill2: { height: "100%", borderRadius: 4 },
   glassesRow: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginBottom: 12 },
-  hydrationBtnRow: { flexDirection: "row", gap: 10, marginBottom: 10 },
+  hydrationBtnRow: { flexDirection: "row", gap: 10 },
   hydrationBtn: { flex: 1, backgroundColor: "#2980B9", borderRadius: 12, paddingVertical: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   hydrationBtnText: { color: "#fff", fontSize: 14, fontFamily: "Inter_600SemiBold" },
   hydrationBtnSecondary: { backgroundColor: C.surfaceSecondary, borderRadius: 12, paddingHorizontal: 16, alignItems: "center", justifyContent: "center" },
   hydrationBtnSecondaryText: { fontSize: 13, color: C.textSecondary, fontFamily: "Inter_500Medium" },
-  hydrationTip: { fontSize: 12, color: C.textSecondary, fontFamily: "Inter_400Regular", fontStyle: "italic", lineHeight: 16 },
   // Snack
   snackCheckinBtn: { backgroundColor: C.secondary, borderRadius: 14, padding: 16, flexDirection: "row", alignItems: "center", gap: 12 },
   snackCheckinTitle: { color: "#fff", fontSize: 15, fontFamily: "Inter_600SemiBold" },
@@ -405,5 +486,4 @@ const styles = StyleSheet.create({
   snackAltText: { fontSize: 14, color: C.text, fontFamily: "Inter_400Regular" },
   snackOk: { backgroundColor: "#F0FBF4", borderRadius: 14, padding: 16, flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1.5, borderColor: C.secondary + "40" },
   snackOkText: { flex: 1, fontSize: 14, color: "#1B5E20", fontFamily: "Inter_500Medium", lineHeight: 20 },
-  snackGoal: { marginTop: 20, fontSize: 12, color: C.textSecondary, fontFamily: "Inter_400Regular", textAlign: "center" },
 });
