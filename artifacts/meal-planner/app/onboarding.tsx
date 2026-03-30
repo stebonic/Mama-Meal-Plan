@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Colors from "@/constants/colors";
+import { computePregnancyStats } from "@/constants/babyDevelopment";
 import { useMealPlan } from "@/context/MealPlanContext";
 
 const C = Colors.light;
@@ -353,13 +354,8 @@ function StepSummary({
   age: string;
   onFinish: () => void;
 }) {
-  const { computedStats } = useMealPlan();
-
-  const lmp = new Date(lmpDate);
-  const edd = new Date(lmp);
-  edd.setDate(edd.getDate() + 280);
-
-  const { gestationalWeeks, gestationalDays, trimester } = computedStats ?? { gestationalWeeks: 0, gestationalDays: 0, trimester: 2 };
+  const stats = computePregnancyStats(lmpDate);
+  const { gestationalWeeks, gestationalDays, trimester, edd } = stats;
   const trimesterLabel = trimester === 1 ? "First Trimester" : trimester === 2 ? "Second Trimester" : "Third Trimester";
 
   return (
@@ -481,7 +477,6 @@ export default function OnboardingScreen() {
           <StepLMP
             onNext={(d) => {
               setLmpDate(d);
-              completeOnboarding({ name, lmpDate: d, isFirstPregnancy: isFirst, age });
               setStep("profile");
             }}
           />

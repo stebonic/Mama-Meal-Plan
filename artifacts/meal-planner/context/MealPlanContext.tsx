@@ -294,6 +294,8 @@ export function MealPlanProvider({ children }: { children: React.ReactNode }) {
         }
       } catch {
         generatePlan(2);
+      } finally {
+        setProfileLoaded(true);
       }
     })();
   }, []);
@@ -386,7 +388,7 @@ export function MealPlanProvider({ children }: { children: React.ReactNode }) {
     <MealPlanContext.Provider value={{
       weeklyPlan, groceryList, userProfile, currentTrimester,
       waterGlasses, waterGoalGlasses: GOAL_GLASSES,
-      computedStats,
+      computedStats, profileLoaded,
       generateWeeklyPlan, toggleGroceryItem, updateProfile, clearCheckedItems,
       setTrimester, logWaterGlass, removeWaterGlass, resetWaterForDay,
       completeOnboarding,

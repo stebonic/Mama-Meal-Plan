@@ -21,16 +21,17 @@ SplashScreen.preventAutoHideAsync();
 const queryClient = new QueryClient();
 
 function OnboardingGuard() {
-  const { userProfile } = useMealPlan();
+  const { userProfile, profileLoaded } = useMealPlan();
   const segments = useSegments();
   const router = useRouter();
 
   useEffect(() => {
+    if (!profileLoaded) return;
     const inOnboarding = segments[0] === "onboarding";
     if (!userProfile.onboardingComplete && !inOnboarding) {
       router.replace("/onboarding");
     }
-  }, [userProfile.onboardingComplete, segments]);
+  }, [profileLoaded, userProfile.onboardingComplete, segments]);
 
   return null;
 }

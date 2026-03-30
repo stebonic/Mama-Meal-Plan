@@ -94,3 +94,29 @@ Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHea
 ### `scripts` (`@workspace/scripts`)
 
 Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+
+### `artifacts/meal-planner` (`@workspace/meal-planner`)
+
+Expo React Native mobile app: **Mama's Plate** — a pregnancy meal planner for Ghanaian/African women. Frontend-only, uses AsyncStorage (no backend). Storage key prefix: `mamaplate_*_v3`.
+
+**Features:**
+- Multi-step onboarding: Name → LMP date picker (or weeks estimate) → Profile (first pregnancy, age) → Summary with computed EDD, trimester, gestational weeks
+- `OnboardingGuard` in `_layout.tsx` redirects unauthenticated users to `/onboarding` after `profileLoaded = true`
+- 14-day trimester-filtered African meal plans from `MealPlanContext`
+- Baby development milestones per week (`constants/babyDevelopment.ts`) with `computePregnancyStats` and `computeANCDates`
+- Ghana 8-visit ANC hospital schedule with real calendar dates from LMP
+- Hydration monitor (2.5L/day goal, 250ml glasses)
+- Snack analyzer modal using `analyzeSnack()` from `pregnancyData.ts`
+- Safety/Danger Signs dashboard on Tips tab
+- Food safety checker with trimester-filtered avoid list
+
+**Key files:**
+- `app/onboarding.tsx` — 5-step onboarding flow (welcome, name, lmp, profile, summary)
+- `app/_layout.tsx` — `OnboardingGuard` with `profileLoaded` check
+- `context/MealPlanContext.tsx` — state + `completeOnboarding()` + `profileLoaded` flag
+- `constants/babyDevelopment.ts` — milestones, ANC schedule, `computePregnancyStats`, `computeANCDates`, `formatDate`
+- `constants/pregnancyData.ts` — meals pool, food safety, hydration, snack analyzer
+- `app/(tabs)/index.tsx` — home screen: progress bar, baby card, ANC next visit, meals, hydration, snack button
+- `app/(tabs)/tips.tsx` — 4-tab tips: Checkups (real dates), Safety Tips, Avoid List, Danger Signs
+
+**Design:** Inter font, terracotta primary (#C0622F), forest green secondary (#2D6A4F), accent (#D4A017), background (#FAF7F2).
