@@ -1,0 +1,89 @@
+{
+  "trimester_menus": {
+    "first_trimester": {
+      "breakfast": [
+        "Hausa Koko with Koose (Ginger settles nausea)",
+        "Tom Brown Porridge with Milk",
+        "Rice Water Porridge with a touch of milk",
+        "Oblayo (Hominy Corn) with milk",
+        "Eto (Mashed Plantain) with boiled egg"
+      ],
+      "lunch": [
+        "Light Goat Soup with White Rice",
+        "Boiled Yam with Garden Egg Stew",
+        "Plain White Rice with Fresh Tomato Stew",
+        "Mpotompoto (Yam Pottage) cooked soft with dry fish",
+        "Light Fish Soup with Yam"
+      ],
+      "dinner": [
+        "Boiled Plantain with mild Kontomire",
+        "Light Fish Soup with White Rice",
+        "Eto with roasted peanuts",
+        "Boiled Yam with mild egg stew"
+      ],
+      "snacks": [
+        "Fresh Watermelon slices",
+        "Roasted Groundnuts (Nkate)",
+        "A ripe banana",
+        "Fresh Coconut meat and water",
+        "Tiger nuts (Atadwe)"
+      ]
+    },
+    "second_trimester": {
+      "breakfast": [
+        "Hausa Koko with Bread and Groundnut",
+        "Oats Porridge with Milk and Tiger Nuts",
+        "Fortified Gari Soakings (with milk and roasted nuts)",
+        "Eto with Boiled Egg"
+      ],
+      "lunch": [
+        "Waakye with Boiled Egg and Fish (Complete Protein & Iron)",
+        "Banku with Okro Soup and Fish (Calcium & easy digestion)",
+        "Jollof Rice with Grilled Chicken and Side Salad",
+        "Tubaani (Steamed Bean Pudding - High Folate)",
+        "Beans Stew (Red Red) with lightly roasted plantain"
+      ],
+      "dinner": [
+        "Kontomire Stew with Boiled Yam (Massive Iron Boost)",
+        "Tuo Zaafi (TZ) with Ayoyo Soup",
+        "Groundnut Soup with Omo Tuo",
+        "Kenkey with Grilled Fish (High Omega-3s)"
+      ],
+      "snacks": [
+        "Roasted Plantain and Peanuts (Kofi Brokeman)",
+        "Tiger nut pudding",
+        "Fresh Pawpaw (aids digestion)",
+        "Roasted Groundnuts",
+        "Coconut water"
+      ]
+    },
+    "third_trimester": {
+      "breakfast": [
+        "Wheat Porridge with Milk",
+        "Oats Porridge with Tiger Nuts (Fiber and Calcium)",
+        "Hausa Koko with Koose",
+        "Tom Brown with milk"
+      ],
+      "lunch": [
+        "Red Red (Beans) with Gari (Maximum fiber to prevent constipation)",
+        "Ampesie with Cabbage Stew (Cabbage provides excellent water/fiber)",
+        "Banku with Okro Stew (Slippery texture aids digestion)",
+        "Boiled Yam with Palava Sauce",
+        "Light Chicken Soup with Rice"
+      ],
+      "dinner": [
+        "Fufu with Light Soup (Easy to swallow, highly hydrating)",
+        "Boiled Unripe Plantain with Spinach Stew (Blood sugar management)",
+        "Fufu with Groundnut Soup",
+        "Kenkey with Light Fish Soup"
+      ],
+      "snacks": [
+        "Fresh Orange slices",
+        "Tiger nuts (Atadwe)",
+        "Fresh Watermelon",
+        "Roasted Groundnuts",
+        "A ripe banana"
+      ]
+    }
+  }
+}
