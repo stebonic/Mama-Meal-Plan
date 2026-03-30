@@ -1,0 +1,86 @@
+{
+  "organic_spice_pantry": {
+    "allowed_seasonings": [
+      "Natural Sea Salt (Contains essential trace minerals)",
+      "Dawadawa / Locust Beans (Massive natural umami flavor, high in healthy fats and protein)",
+      "Prekese / Aidan Fruit (Excellent for blood flow and postpartum healing)",
+      "Hwentia / Grains of Selim (Anti-inflammatory)",
+      "Pepre / Cloves (High in antioxidants)",
+      "Dried Anchovies / Keta School Boys powder (Natural seasoning, massive calcium for baby's bones)",
+      "Fresh Ginger & Garlic (Natural antibiotics and digestion aids)"
+    ],
+    "forbidden_seasonings": [
+      "All artificial bouillon cubes (Maggi, Onga, Royco)",
+      "Processed table salt with anti-caking agents",
+      "Artificial food coloring"
+    ]
+  },
+  "recipes_db": {
+    "Light Goat Soup with White Rice": {
+      "fetal_health_benefit": "Goat meat is lean protein essential for fetal tissue growth. The bone broth provides easily absorbed minerals.",
+      "youtube_search": "https://www.youtube.com/results?search_query=authentic+ghanaian+goat+light+soup+no+maggi",
+      "ingredients": [
+        {"item": "Fresh Goat Meat (bone-in)", "qty": "500g", "category": "Proteins"},
+        {"item": "Fresh Tomatoes", "qty": "4 medium", "category": "Fresh Produce"},
+        {"item": "Red Onions", "qty": "2 large", "category": "Fresh Produce"},
+        {"item": "Fresh Ginger", "qty": "1 thumb-sized piece", "category": "Natural Spices & Herbs"},
+        {"item": "Garlic", "qty": "3 cloves", "category": "Natural Spices & Herbs"},
+        {"item": "Prekese (Aidan Fruit)", "qty": "1 piece", "category": "Natural Spices & Herbs"},
+        {"item": "Natural Sea Salt", "qty": "1 teaspoon", "category": "Natural Spices & Herbs"},
+        {"item": "Local White Rice", "qty": "1.5 cups", "category": "Dry Goods"}
+      ],
+      "instructions": [
+        "1. Wash the goat meat thoroughly with water and a little salt.",
+        "2. Blend 1 onion, ginger, and garlic. Pour over the meat in a pot. Add sea salt.",
+        "3. Steam the meat in its own juices on medium heat for 10 minutes.",
+        "4. Add whole tomatoes, the remaining onion, and hot water to the pot.",
+        "5. Wash the Prekese, bruise it slightly to release the flavor, and drop it into the soup.",
+        "6. Once the vegetables are soft, remove them, blend them, and strain the puree back into the soup.",
+        "7. Simmer for 30 minutes until the meat is tender and the oil settles at the top. Serve with boiled rice."
+      ]
+    },
+    "Kontomire Stew with Boiled Yam": {
+      "fetal_health_benefit": "Kontomire (cocoyam leaves) provides massive amounts of iron and folate, preventing anemia and spinal defects.",
+      "youtube_search": "https://www.youtube.com/results?search_query=ghanaian+kontomire+stew+abom",
+      "ingredients": [
+        {"item": "Fresh Kontomire Leaves", "qty": "2 large bunches", "category": "Fresh Produce"},
+        {"item": "Puna Yam", "qty": "1 medium tuber", "category": "Fresh Produce"},
+        {"item": "Egusi (Melon Seeds) or Groundnut paste", "qty": "1 cup", "category": "Dry Goods"},
+        {"item": "Smoked Fish / Salmon", "qty": "1 large piece", "category": "Proteins"},
+        {"item": "Zomi (Quality unrefined Palm Oil)", "qty": "2 serving spoons", "category": "Dry Goods"},
+        {"item": "Fresh Tomatoes", "qty": "3 medium", "category": "Fresh Produce"},
+        {"item": "Onions", "qty": "2 large", "category": "Fresh Produce"},
+        {"item": "Dawadawa (Locust Bean)", "qty": "1 small ball", "category": "Natural Spices & Herbs"},
+        {"item": "Natural Sea Salt", "qty": "1 teaspoon", "category": "Natural Spices & Herbs"}
+      ],
+      "instructions": [
+        "1. Wash Kontomire leaves thoroughly with salt water to remove any dirt. Chop finely.",
+        "2. Blend tomatoes, onions, and the Dawadawa together.",
+        "3. Heat the Zomi (palm oil) gently. Do not let it bleach or smoke, as overheating destroys the nutrients.",
+        "4. Fry the blended mixture for 10 minutes.",
+        "5. Clean and debone the smoked fish, adding it to the stew.",
+        "6. Add the chopped Kontomire and simmer on low heat for 15 minutes. Stir in sea salt to taste.",
+        "7. Peel, wash, and boil the yam until very soft. Serve together."
+      ]
+    },
+    "Eto (Mashed Plantain) with boiled egg": {
+      "fetal_health_benefit": "Plantains provide sustained energy. The eggs offer choline, which is critical for the baby's brain development.",
+      "youtube_search": "https://www.youtube.com/results?search_query=how+to+make+authentic+ghana+eto",
+      "ingredients": [
+        {"item": "Ripe Plantains (slightly firm)", "qty": "3 fingers", "category": "Fresh Produce"},
+        {"item": "Roasted Groundnuts (Peanuts)", "qty": "1 cup", "category": "Dry Goods"},
+        {"item": "Eggs", "qty": "2 large", "category": "Proteins"},
+        {"item": "Zomi (Quality Palm Oil)", "qty": "2 tablespoons", "category": "Dry Goods"},
+        {"item": "Red Onion", "qty": "half", "category": "Fresh Produce"},
+        {"item": "Natural Sea Salt", "qty": "Pinch", "category": "Natural Spices & Herbs"}
+      ],
+      "instructions": [
+        "1. Peel and boil the plantains in salted water until soft. Boil the eggs in a separate pot.",
+        "2. In an Asanka (earthenware bowl), grind the roasted groundnuts, a tiny piece of onion, and a pinch of sea salt into a rough paste.",
+        "3. Add the boiled plantains to the Asanka one by one, mashing them into the groundnut mixture.",
+        "4. Drizzle the fresh Zomi over the mashed plantain and mix thoroughly for a rich color and flavor.",
+        "5. Garnish with the hard-boiled eggs and whole roasted groundnuts."
+      ]
+    }
+  }
+}
